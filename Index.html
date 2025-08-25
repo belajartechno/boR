@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Detail Nasabah</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: #f4f6f8;
+      color: #333;
+    }
+
+    .dashboard-container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #0061f2;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .sidebar .logo {
+      margin-bottom: 30px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .sidebar ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .sidebar ul li {
+      margin: 15px 0;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 5px;
+    }
+
+    .sidebar ul li.active,
+    .sidebar ul li:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .top-bar h2 {
+      font-size: 24px;
+    }
+
+    .top-bar button {
+      padding: 8px 12px;
+      background: #ff4d4f;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .nasabah-detail {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .card h3 {
+      font-size: 16px;
+      color: #0061f2;
+      margin-bottom: 10px;
+    }
+
+    .card ul {
+      margin-top: 10px;
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .card ul li {
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+
+    .chart-box {
+      margin-top: 30px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <script>
+    // Redirect ke login jika belum login
+    if (!localStorage.getItem("isLoggedIn")) {
+      window.location.href = "login.html";
+    }
+  </script>
+
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2 class="logo">KreditKu</h2>
+      <nav>
+        <ul>
+          <li onclick="window.location.href='index.html'">📊 Dashboard</li>
+          <li class="active">👤 Nasabah</li>
+          <li>📈 Statistik</li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="top-bar">
+        <h2>👤 Detail Nasabah</h2>
+        <button onclick="logout()">🚪 Logout</button>
+      </header>
+
+      <!-- Detail Nasabah -->
+      <section class="nasabah-detail">
+        <div class="card">
+          <h3>Data Pribadi</h3>
+          <p><strong>Nama:</strong> Andi Saputra</p>
+          <p><strong>NIK:</strong> 3173123456780001</p>
+          <p><strong>Alamat:</strong> Jl. Merdeka No. 45, Jakarta</p>
+          <p><strong>No. HP:</strong> 0812-3456-7890</p>
+        </div>
+
+        <div class="card">
+          <h3>Kredit Aktif</h3>
+          <p><strong>Jenis Kredit:</strong> Modal Usaha</p>
+          <p><strong>Plafon:</strong> Rp 50.000.000</p>
+          <p><strong>Tenor:</strong> 12 bulan</p>
+          <p><strong>Angsuran/Bulan:</strong> Rp 4.750.000</p>
+          <p><strong>Sisa Angsuran:</strong> 6 bulan</p>
+        </div>
+
+        <div class="card">
+          <h3>Status Kolektibilitas</h3>
+          <p><strong>DPD:</strong> 0 Hari</p>
+          <p><strong>Status:</strong> 🟢 Lancar</p>
+        </div>
+
+        <div class="card">
+          <h3>Riwayat Pembayaran</h3>
+          <ul>
+            <li>✔️ Juli 2025 - Rp 4.750.000</li>
+            <li>✔️ Juni 2025 - Rp 4.750.000</li>
+            <li>✔️ Mei 2025 - Rp 4.750.000</li>
+            <li>❗ April 2025 - Terlambat 5 hari</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Grafik Riwayat Pembayaran -->
+      <div class="chart-box">
+        <h3>Grafik Histori Pembayaran</h3>
+        <canvas id="pembayaranChart" height="100"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function logout() {
+      localStorage.removeItem("isLoggedIn");
+      window.location.href = "login.html";
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const bulan = ['Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'];
+      const pembayaran = [4750000, 4750000, 0, 4750000, 4750000, 4750000];
+
+      const ctx = document.getElementById('pembayaranChart').getContext('2d');
+
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: bulan,
+          datasets: [{
+            label: 'Pembayaran (Rp)',
+            data: pembayaran,
+            fill: true,
+            backgroundColor: 'rgba(0, 97, 242, 0.1)',
+            borderColor: '#0061f2',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function (value) {
+                  return 'Rp ' + value.toLocaleString('id-ID');
+                }
+              }
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
